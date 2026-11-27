@@ -112,16 +112,63 @@ fun PlaybackSpeedSheet(
     ) {
       BoxWithConstraints(Modifier.fillMaxWidth()) {
         val stackValue = maxWidth < 240.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        var showCustomInput by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        var customText by androidx.compose.runtime.remember(speed) { androidx.compose.runtime.mutableStateOf(speed.toFixed(2).toString()) }
         val valueLabel: @Composable () -> Unit = {
-          Text(
-            text = "${speed.toFixed(2)}x",
-            modifier = Modifier.widthIn(min = 48.dp),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-          )
+          androidx.compose.material3.Surface(
+            onClick = { if (speedControlEnabled) showCustomInput = !showCustomInput },
+            shape = MaterialTheme.shapes.small,
+            color = playerSheetSelectionColor(showCustomInput),
+          ) {
+            Text(
+              text = "${speed.toFixed(2)}x ✎",
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = FontWeight.Bold,
+            )
+          }
         }
         Column {
           if (stackValue) valueLabel()
+          if (showCustomInput) {
+            Row(
+              modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              androidx.compose.material3.OutlinedTextField(
+                value = customText,
+                onValueChange = { txt -> if (txt.length <= 5) customText = txt },
+                singleLine = true,
+                label = { Text("Speed (0.10 - 4.00)") },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                  keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                  imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                ),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                  onDone = {
+                    val v = customText.toFloatOrNull()
+                    if (v != null && v in 0.1f..4.0f) {
+                      adjustSpeed((v * 100).roundToInt() / 100f)
+                      showCustomInput = false
+                    }
+                  }
+                ),
+                modifier = Modifier.weight(1f),
+              )
+              androidx.compose.material3.FilledTonalButton(
+                onClick = {
+                  val v = customText.toFloatOrNull()
+                  if (v != null && v in 0.1f..4.0f) {
+                    adjustSpeed((v * 100).roundToInt() / 100f)
+                    showCustomInput = false
+                  }
+                },
+              ) {
+                Text("OK")
+              }
+            }
+          }
           Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -172,7 +219,7 @@ fun PlaybackSpeedSheet(
       ) {
         val defaultPresets =
           remember {
-            listOf(0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f, 3.5f, 4.0f)
+            listOf(0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.35f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f, 3.5f, 4.0f)
           }
 
         LazyRow(

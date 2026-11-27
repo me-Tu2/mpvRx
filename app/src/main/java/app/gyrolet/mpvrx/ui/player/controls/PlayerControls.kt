@@ -203,10 +203,10 @@ import kotlin.math.abs
 @Suppress("CompositionLocalAllowlist")
 val LocalPlayerButtonsClickEvent = staticCompositionLocalOf { {} }
 
-fun <T> playerControlsExitAnimationSpec(durationMillis: Int = 300): FiniteAnimationSpec<T> =
+fun <T> playerControlsExitAnimationSpec(durationMillis: Int = 80): FiniteAnimationSpec<T> =
   tween(durationMillis = durationMillis, easing = FastOutSlowInEasing)
 
-fun <T> playerControlsEnterAnimationSpec(durationMillis: Int = 100): FiniteAnimationSpec<T> =
+fun <T> playerControlsEnterAnimationSpec(durationMillis: Int = 50): FiniteAnimationSpec<T> =
   tween(durationMillis = durationMillis, easing = LinearOutSlowInEasing)
 
 /**
@@ -1971,8 +1971,8 @@ fun PlayerControls(
 
               AnimatedVisibility(
                 visible = showBufferingIndicator,
-                enter = fadeIn(tween(200)) + scaleIn(initialScale = 0.88f, animationSpec = tween(200)),
-                exit = fadeOut(tween(250)) + scaleOut(targetScale = 0.88f, animationSpec = tween(250)),
+                enter = fadeIn(tween(80)) + scaleIn(initialScale = 0.92f, animationSpec = tween(80)),
+                exit = fadeOut(tween(80)) + scaleOut(targetScale = 0.92f, animationSpec = tween(80)),
                 modifier =
                   Modifier.constrainAs(bufferingIndicator) {
                     start.linkTo(parent.absoluteLeft)
@@ -2656,6 +2656,7 @@ private fun MxCornerHudOverlay(viewModel: PlayerViewModel) {
   val ctx = LocalContext.current
   val el by viewModel.precisePosition.collectAsStateWithLifecycle()
   val rem by PlaybackSession.propFloat["playtime-remaining"].collectAsStateWithLifecycle()
+  val spd by PlaybackSession.propFloat["speed"].collectAsStateWithLifecycle()
   var clk by remember { mutableStateOf("") }
   var bat by remember { mutableStateOf("") }
   androidx.compose.runtime.LaunchedEffect(ctx) {
@@ -2671,7 +2672,9 @@ private fun MxCornerHudOverlay(viewModel: PlayerViewModel) {
       kotlinx.coroutines.delay(1000L)
     }
   }
-  val timer = "${formatMxHudSec(el)} / -${formatMxHudSec(rem ?: 0f)}"
+  val curSpd = spd ?: 1f
+  val spdTag = if (kotlin.math.abs(curSpd - 1f) > 0.01f) " · " + String.format(java.util.Locale.US, "%.2f", curSpd).trimEnd("0"[0]).trimEnd("."[0]) + "x" else ""
+  val timer = "${formatMxHudSec(el)} / -${formatMxHudSec(rem ?: 0f)}$spdTag"
   val right = listOf(bat, clk).filter { it.isNotEmpty() }.joinToString("  ")
   val bg = Color.Black.copy(alpha = 0.45f)
   val sh = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
