@@ -8,6 +8,7 @@
  */
 
 package app.gyrolet.mpvrx.ui.player.controls
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.ui.geometry.CornerRadius
