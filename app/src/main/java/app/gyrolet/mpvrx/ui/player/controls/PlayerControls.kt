@@ -2675,15 +2675,15 @@ private fun MxCornerHudOverlay(viewModel: PlayerViewModel) {
   val right = listOf(bat, clk).filter { it.isNotEmpty() }.joinToString("  ")
   val bg = Color.Black.copy(alpha = 0.45f)
   val sh = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
-  val st = MaterialTheme.typography.labelSmall.copy(color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
+  val st = MaterialTheme.typography.labelMedium.copy(color = Color.White, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
   Box(Modifier.fillMaxSize()) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 26.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-      Box(androidx.compose.foundation.background(Modifier, bg, sh).padding(horizontal = 6.dp, vertical = 2.dp)) {
-        Text(timer, style = st, maxLines = 1, softWrap = false)
+      androidx.compose.material3.Surface(color = bg, shape = sh) {
+        Text(timer, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = st, maxLines = 1, softWrap = false)
       }
       if (right.isNotEmpty()) {
-        Box(androidx.compose.foundation.background(Modifier, bg, sh).padding(horizontal = 6.dp, vertical = 2.dp)) {
-          Text(right, style = st, maxLines = 1, softWrap = false)
+        androidx.compose.material3.Surface(color = bg, shape = sh) {
+          Text(right, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = st, maxLines = 1, softWrap = false)
         }
       }
     }
