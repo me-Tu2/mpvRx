@@ -728,9 +728,10 @@ fun RenderPlayerButton(
         ControlsButton(
           icon = aspect.icon(),
           onClick = {
+            MxZoomUiState.scaleX = 1f; MxZoomUiState.scaleY = 1f; MxZoomUiState.activeMode = "cycle"
             viewModel.changeVideoAspect(VideoAspect.entries[(aspect.ordinal + 1) % VideoAspect.entries.size])
           },
-          onLongClick = { onOpenSheet(Sheets.AspectRatios) },
+          onLongClick = { MxZoomUiState.showCustomPad = false; MxZoomUiState.showMenu = true },
           title = stringResource(aspect.titleRes),
           active = aspect != VideoAspect.Fit,
           color = if (borderless) controlColor else buttonContentColor,

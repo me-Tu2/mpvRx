@@ -66,6 +66,12 @@ class PlayerPreferences(
 
   val showBufferedRange = preferenceStore.getBoolean("show_buffered_range", true)
   val showChapterIndicators = preferenceStore.getBoolean("show_chapter_indicators", true)
+  val mxHudElapsedTime = preferenceStore.getBoolean("mx_hud_elapsed_time", true)
+  val mxHudRemainingTime = preferenceStore.getBoolean("mx_hud_remaining_time", true)
+  val mxHudBatteryClock = preferenceStore.getBoolean("mx_hud_battery_clock", true)
+  val mxHudBackground = preferenceStore.getBoolean("mx_hud_background", true)
+  val mxHudPlaceAtBottom = preferenceStore.getBoolean("mx_hud_place_at_bottom", false)
+  val mxHudCornerOffset = preferenceStore.getInt("mx_hud_corner_offset", 26)
 
   val brightnessGesture = preferenceStore.getBoolean("gestures_brightness", true)
   val volumeGesture = preferenceStore.getBoolean("volume_brightness", true)

@@ -29,9 +29,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.ui.icons.AppIcon
 import app.gyrolet.mpvrx.ui.liquidglass.AdaptiveControlsButton
-import app.gyrolet.mpvrx.ui.liquidglass.LocalKyantPlayerBackdrop
 import app.gyrolet.mpvrx.ui.liquidglass.PlayerLiquidTokens
-import app.gyrolet.mpvrx.ui.liquidglass.liquidControlBackground
 import app.gyrolet.mpvrx.ui.liquidglass.liquidGlassActive
 import app.gyrolet.mpvrx.ui.player.controls.PlayerButtonAlpha
 import app.gyrolet.mpvrx.ui.theme.LocalDarkAppColorScheme
@@ -103,7 +101,8 @@ internal fun PlayerControlSurface(
           Modifier
             .matchParentSize()
             .then(opacity)
-            .liquidControlBackground(LocalKyantPlayerBackdrop.current, shape, tint),
+            .background(tint, shape)
+            .border(1.dp, Color.White.copy(alpha = 0.22f * alpha), shape),
         )
       }
     } else {

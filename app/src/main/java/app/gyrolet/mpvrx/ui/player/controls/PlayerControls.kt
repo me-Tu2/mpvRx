@@ -8,6 +8,15 @@
  */
 
 package app.gyrolet.mpvrx.ui.player.controls
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.roundToInt
 
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
 import android.database.ContentObserver
@@ -2641,6 +2650,7 @@ fun PlayerControls(
       }
     }
     MxCornerHudOverlay(viewModel = viewModel)
+    MxCustomZoomOverlay(viewModel = viewModel)
   }
 }
 
@@ -2654,12 +2664,21 @@ private fun formatMxHudSec(sec: Float): String {
 @Composable
 private fun MxCornerHudOverlay(viewModel: PlayerViewModel) {
   val ctx = LocalContext.current
+  val prefs = org.koin.compose.koinInject<app.gyrolet.mpvrx.preferences.PlayerPreferences>()
+  val showEl by prefs.mxHudElapsedTime.collectAsState()
+  val showRem by prefs.mxHudRemainingTime.collectAsState()
+  val showBat by prefs.mxHudBatteryClock.collectAsState()
+  val showBg by prefs.mxHudBackground.collectAsState()
+  val atBot by prefs.mxHudPlaceAtBottom.collectAsState()
+  val offsetDp by prefs.mxHudCornerOffset.collectAsState()
+  if (!showEl && !showRem && !showBat) return
   val el by viewModel.precisePosition.collectAsStateWithLifecycle()
   val rem by PlaybackSession.propFloat["playtime-remaining"].collectAsStateWithLifecycle()
   val spd by PlaybackSession.propFloat["speed"].collectAsStateWithLifecycle()
   var clk by remember { mutableStateOf("") }
   var bat by remember { mutableStateOf("") }
-  androidx.compose.runtime.LaunchedEffect(ctx) {
+  androidx.compose.runtime.LaunchedEffect(ctx, showBat) {
+    if (!showBat) return@LaunchedEffect
     val fmt = java.text.SimpleDateFormat("h:mm a", java.util.Locale.US)
     while (true) {
       clk = fmt.format(java.util.Date()).lowercase(java.util.Locale.US)
@@ -2673,23 +2692,106 @@ private fun MxCornerHudOverlay(viewModel: PlayerViewModel) {
     }
   }
   val curSpd = spd ?: 1f
-  val spdTag = if (kotlin.math.abs(curSpd - 1f) > 0.01f) " · " + String.format(java.util.Locale.US, "%.2f", curSpd).trimEnd("0"[0]).trimEnd("."[0]) + "x" else ""
-  val timer = "${formatMxHudSec(el)} / -${formatMxHudSec(rem ?: 0f)}$spdTag"
-  val right = listOf(bat, clk).filter { it.isNotEmpty() }.joinToString("  ")
-  val bg = Color.Black.copy(alpha = 0.45f)
+  val spdTag = if (kotlin.math.abs(curSpd - 1f) > 0.01f) " · " + String.format(java.util.Locale.US, "%.2f", curSpd).trimEnd('0').trimEnd('.') + "x" else ""
+  val timer = when {
+    showEl && showRem -> "${formatMxHudSec(el)} / -${formatMxHudSec(rem ?: 0f)}$spdTag"
+    showEl -> "${formatMxHudSec(el)}$spdTag"
+    showRem -> "-${formatMxHudSec(rem ?: 0f)}$spdTag"
+    else -> ""
+  }
+  val right = if (showBat) listOf(bat, clk).filter { it.isNotEmpty() }.joinToString("  ") else ""
+  val bg = if (showBg) Color.Black.copy(alpha = 0.45f) else Color.Transparent
   val sh = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
-  val st = MaterialTheme.typography.labelMedium.copy(color = Color.White, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
+  val shd = if (showBg) null else Shadow(color = Color.Black, offset = Offset(1f, 1f), blurRadius = 3f)
+  val st = MaterialTheme.typography.labelMedium.copy(color = Color.White, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum", shadow = shd)
   Box(Modifier.fillMaxSize()) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 26.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-      androidx.compose.material3.Surface(color = bg, shape = sh) {
-        Text(timer, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = st, maxLines = 1, softWrap = false)
-      }
-      if (right.isNotEmpty()) {
-        androidx.compose.material3.Surface(color = bg, shape = sh) {
-          Text(right, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = st, maxLines = 1, softWrap = false)
+    Row(Modifier.align(if (atBot) Alignment.BottomCenter else Alignment.TopCenter).fillMaxWidth().padding(horizontal = offsetDp.coerceIn(0, 60).dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+      if (timer.isNotEmpty()) Text(timer, style = st, modifier = Modifier.background(bg, sh).padding(horizontal = 6.dp, vertical = 2.dp)) else Spacer(Modifier.size(1.dp))
+      if (right.isNotEmpty()) Text(right, style = st, modifier = Modifier.background(bg, sh).padding(horizontal = 6.dp, vertical = 2.dp))
+    }
+  }
+}
+
+internal object MxZoomUiState {
+  var showMenu by mutableStateOf(false)
+  var showCustomPad by mutableStateOf(false)
+  var aspectLocked by mutableStateOf(true)
+  var scaleX by mutableFloatStateOf(1f)
+  var scaleY by mutableFloatStateOf(1f)
+  var activeMode by mutableStateOf("fit")
+}
+
+private fun applyMxCustomScale(nx: Float, ny: Float) {
+  val cx = nx.coerceIn(0.25f, 4.0f); val cy = ny.coerceIn(0.25f, 4.0f)
+  MxZoomUiState.scaleX = cx; MxZoomUiState.scaleY = cy
+  PlaybackSession.setPropertyDouble("video-scale-x", cx.toDouble())
+  PlaybackSession.setPropertyDouble("video-scale-y", cy.toDouble())
+}
+
+@Composable
+private fun MxCustomZoomOverlay(viewModel: PlayerViewModel) {
+  if (!MxZoomUiState.showMenu && !MxZoomUiState.showCustomPad) return
+  val cardBg = Color(0xFF181A20).copy(alpha = 0.92f)
+  val accent = Color(0xFF4FC3F7)
+  val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+  Box(Modifier.fillMaxSize()) {
+    if (MxZoomUiState.showMenu) {
+      Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)).clickable { MxZoomUiState.showMenu = false }, contentAlignment = Alignment.Center) {
+        Column(Modifier.width(230.dp).clip(cardShape).background(cardBg).border(1.dp, Color.White.copy(alpha = 0.14f), cardShape).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}.padding(vertical = 8.dp)) {
+          Text("Video zoom", style = MaterialTheme.typography.titleSmall.copy(color = Color.White, fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+          listOf("fit" to "Fit to screen", "stretch" to "Stretch", "crop" to "Crop", "100" to "100%", "custom" to "Custom").forEach { (key, label) ->
+            val sel = MxZoomUiState.activeMode == key
+            Row(Modifier.fillMaxWidth().clickable {
+              MxZoomUiState.activeMode = key; MxZoomUiState.showMenu = false
+              when (key) {
+                "fit" -> { applyMxCustomScale(1f, 1f); viewModel.changeVideoAspect(app.gyrolet.mpvrx.ui.player.VideoAspect.Fit) }
+                "stretch" -> { applyMxCustomScale(1f, 1f); viewModel.changeVideoAspect(app.gyrolet.mpvrx.ui.player.VideoAspect.Stretch) }
+                "crop" -> { applyMxCustomScale(1f, 1f); viewModel.changeVideoAspect(app.gyrolet.mpvrx.ui.player.VideoAspect.Crop) }
+                "100" -> { viewModel.changeVideoAspect(app.gyrolet.mpvrx.ui.player.VideoAspect.Fit, showUpdate = false); PlaybackSession.setPropertyDouble("video-zoom", 0.0); applyMxCustomScale(1f, 1f) }
+                "custom" -> { MxZoomUiState.showCustomPad = true }
+              }
+            }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+              Text(label, style = MaterialTheme.typography.bodyMedium.copy(color = if (sel) accent else Color.White, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal))
+              Box(Modifier.size(16.dp).border(2.dp, if (sel) accent else Color.White.copy(alpha = 0.55f), CircleShape), contentAlignment = Alignment.Center) { if (sel) Box(Modifier.size(8.dp).background(accent, CircleShape)) }
+            }
+          }
         }
       }
     }
+    if (MxZoomUiState.showCustomPad) {
+      Column(Modifier.align(Alignment.CenterEnd).padding(end = 28.dp).clip(cardShape).background(cardBg).border(1.dp, Color.White.copy(alpha = 0.16f), cardShape).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          Text("${(MxZoomUiState.scaleX * 100).roundToInt()}% × ${(MxZoomUiState.scaleY * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium.copy(color = Color.White, fontWeight = FontWeight.Bold))
+          Box(Modifier.size(28.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable { applyMxCustomScale(1f, 1f) }, contentAlignment = Alignment.Center) { Text("↺", color = Color.White, fontWeight = FontWeight.Bold) }
+          Box(Modifier.size(28.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable { MxZoomUiState.showCustomPad = false }, contentAlignment = Alignment.Center) { Text("✕", color = Color.White, style = MaterialTheme.typography.labelSmall) }
+        }
+        Spacer(Modifier.height(8.dp))
+        MxZoomPadButton("+") { val s = 0.02f; applyMxCustomScale(if (MxZoomUiState.aspectLocked) MxZoomUiState.scaleX + s else MxZoomUiState.scaleX, MxZoomUiState.scaleY + s) }
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+          MxZoomPadButton("−") { val s = 0.02f; applyMxCustomScale(MxZoomUiState.scaleX - s, if (MxZoomUiState.aspectLocked) MxZoomUiState.scaleY - s else MxZoomUiState.scaleY) }
+          Box(Modifier.size(44.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(if (MxZoomUiState.aspectLocked) accent.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.10f)).border(1.dp, if (MxZoomUiState.aspectLocked) accent else Color.White.copy(alpha = 0.25f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).clickable { MxZoomUiState.aspectLocked = !MxZoomUiState.aspectLocked }, contentAlignment = Alignment.Center) {
+            val lk = MxZoomUiState.aspectLocked
+            Canvas(Modifier.size(22.dp)) {
+              val c = if (lk) accent else Color.White.copy(alpha = 0.75f); val sw = 2.2.dp.toPx()
+              drawRoundRect(c, Offset(2f, 6f), Size(9f, 10f), CornerRadius(4f, 4f), style = Stroke(sw))
+              drawRoundRect(c, Offset(size.width - 11f, 6f), Size(9f, 10f), CornerRadius(4f, 4f), style = Stroke(sw))
+              if (lk) drawLine(c, Offset(8f, size.height / 2f), Offset(size.width - 8f, size.height / 2f), sw, StrokeCap.Round)
+            }
+          }
+          MxZoomPadButton("+") { val s = 0.02f; applyMxCustomScale(MxZoomUiState.scaleX + s, if (MxZoomUiState.aspectLocked) MxZoomUiState.scaleY + s else MxZoomUiState.scaleY) }
+        }
+        Spacer(Modifier.height(6.dp))
+        MxZoomPadButton("−") { val s = 0.02f; applyMxCustomScale(if (MxZoomUiState.aspectLocked) MxZoomUiState.scaleX - s else MxZoomUiState.scaleX, MxZoomUiState.scaleY - s) }
+      }
+    }
+  }
+}
+
+@Composable
+private fun MxZoomPadButton(symbol: String, onStep: () -> Unit) {
+  Box(Modifier.size(44.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.14f)).clickable(onClick = onStep), contentAlignment = Alignment.Center) {
+    Text(symbol, style = MaterialTheme.typography.titleMedium.copy(color = Color.White, fontWeight = FontWeight.Bold))
   }
 }
 

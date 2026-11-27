@@ -92,6 +92,12 @@ object PlayerControlsPreferencesScreen : ScrollableSettingsScreen {
     val backstack = LocalBackStack.current
     val appearancePrefs = koinInject<AppearancePreferences>()
     val playerPrefs = koinInject<PlayerPreferences>()
+  val mxHudElapsedTime by playerPrefs.mxHudElapsedTime.collectAsState()
+  val mxHudRemainingTime by playerPrefs.mxHudRemainingTime.collectAsState()
+  val mxHudBatteryClock by playerPrefs.mxHudBatteryClock.collectAsState()
+  val mxHudBackground by playerPrefs.mxHudBackground.collectAsState()
+  val mxHudPlaceAtBottom by playerPrefs.mxHudPlaceAtBottom.collectAsState()
+  val mxHudCornerOffset by playerPrefs.mxHudCornerOffset.collectAsState()
 
     // Get the current state for all four regions
     val topRState by appearancePrefs.topRightControls.collectAsState()
@@ -325,7 +331,15 @@ object PlayerControlsPreferencesScreen : ScrollableSettingsScreen {
             val isCustomTimeValue = !predefinedTimeValues.contains(playerTimeToDisappear)
 
             var showCustomTimeDialog by remember { mutableStateOf(false) }
-            var customTimeValue by remember { mutableStateOf("") }
+            PreferenceCard {
+    SwitchPreference(groupIndex = 0, groupSize = 5, value = mxHudElapsedTime, onValueChange = { playerPrefs.mxHudElapsedTime.set(it) }, title = { Text("HUD: Elapsed time") }, summary = { Text("Show playback elapsed time and speed badge") })
+    SwitchPreference(groupIndex = 1, groupSize = 5, value = mxHudRemainingTime, onValueChange = { playerPrefs.mxHudRemainingTime.set(it) }, title = { Text("HUD: Show remaining time") }, summary = { Text("Display remaining duration (-mm:ss)") })
+    SwitchPreference(groupIndex = 2, groupSize = 5, value = mxHudBatteryClock, onValueChange = { playerPrefs.mxHudBatteryClock.set(it) }, title = { Text("HUD: Battery / clock") }, summary = { Text("Show live battery percentage and clock") })
+    SwitchPreference(groupIndex = 3, groupSize = 5, value = mxHudBackground, onValueChange = { playerPrefs.mxHudBackground.set(it) }, title = { Text("HUD: Background pill") }, summary = { Text("Show dark backdrop behind HUD text") })
+    SwitchPreference(groupIndex = 4, groupSize = 5, value = mxHudPlaceAtBottom, onValueChange = { playerPrefs.mxHudPlaceAtBottom.set(it) }, title = { Text("HUD: Place at the bottom") }, summary = { Text("Move HUD to bottom screen corners") })
+    AppSliderPreference(value = mxHudCornerOffset.toFloat(), onValueChange = { playerPrefs.mxHudCornerOffset.set(it.roundToInt()) }, sliderValue = mxHudCornerOffset.toFloat(), onSliderValueChange = { playerPrefs.mxHudCornerOffset.set(it.roundToInt()) }, valueRange = 0f..60f, valueSteps = 59, title = { Text("HUD: Corner offset") }, summary = { Text("${mxHudCornerOffset}dp", color = MaterialTheme.colorScheme.outline) })
+  }
+  var customTimeValue by remember { mutableStateOf("") }
 
             PreferenceCard {
               SwitchPreference(

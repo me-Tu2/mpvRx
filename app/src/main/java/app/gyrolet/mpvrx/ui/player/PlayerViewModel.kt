@@ -6598,6 +6598,8 @@ class PlayerViewModel(
     resetZoom: Boolean = true,
   ) {
     if (MpvConfigOverridePolicy.ownsAny(MpvConfigControlledFeatures.VIDEO_ASPECT)) return
+    PlaybackSession.setPropertyDouble("video-scale-x", 1.0)
+    PlaybackSession.setPropertyDouble("video-scale-y", 1.0)
     when (aspect) {
       VideoAspect.Fit -> {
         // Fit keeps the complete frame, including any encoded matte.
