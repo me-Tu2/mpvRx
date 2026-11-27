@@ -2640,6 +2640,53 @@ fun PlayerControls(
         }
       }
     }
+    MxCornerHudOverlay(viewModel = viewModel)
+  }
+}
+
+private fun formatMxHudSec(sec: Float): String {
+  val t = if (sec.isNaN() || sec.isInfinite() || sec < 0f) 0 else sec.toInt()
+  val h = t / 3600; val m = (t % 3600) / 60; val sc = t % 60
+  return if (h > 0) String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, sc)
+  else String.format(java.util.Locale.US, "%02d:%02d", m, sc)
+}
+
+@Composable
+private fun MxCornerHudOverlay(viewModel: PlayerViewModel) {
+  val ctx = LocalContext.current
+  val el by viewModel.precisePosition.collectAsStateWithLifecycle()
+  val rem by PlaybackSession.propFloat["playtime-remaining"].collectAsStateWithLifecycle()
+  var clk by remember { mutableStateOf("") }
+  var bat by remember { mutableStateOf("") }
+  androidx.compose.runtime.LaunchedEffect(ctx) {
+    val fmt = java.text.SimpleDateFormat("h:mm a", java.util.Locale.US)
+    while (true) {
+      clk = fmt.format(java.util.Date()).lowercase(java.util.Locale.US)
+      val bi = ctx.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+      val lv = bi?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+      val sc = bi?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+      val st = bi?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1) ?: -1
+      val ch = st == android.os.BatteryManager.BATTERY_STATUS_CHARGING || st == android.os.BatteryManager.BATTERY_STATUS_FULL
+      bat = if (lv >= 0 && sc > 0) { val pct = (lv * 100) / sc; if (ch) "⚡ $pct%" else "$pct%" } else ""
+      kotlinx.coroutines.delay(1000L)
+    }
+  }
+  val timer = "${formatMxHudSec(el)} / -${formatMxHudSec(rem ?: 0f)}"
+  val right = listOf(bat, clk).filter { it.isNotEmpty() }.joinToString("  ")
+  val bg = Color.Black.copy(alpha = 0.45f)
+  val sh = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+  val st = MaterialTheme.typography.labelSmall.copy(color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
+  Box(Modifier.fillMaxSize()) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 26.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+      Box(androidx.compose.foundation.background(Modifier, bg, sh).padding(horizontal = 6.dp, vertical = 2.dp)) {
+        Text(timer, style = st, maxLines = 1, softWrap = false)
+      }
+      if (right.isNotEmpty()) {
+        Box(androidx.compose.foundation.background(Modifier, bg, sh).padding(horizontal = 6.dp, vertical = 2.dp)) {
+          Text(right, style = st, maxLines = 1, softWrap = false)
+        }
+      }
+    }
   }
 }
 
