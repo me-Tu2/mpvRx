@@ -176,6 +176,9 @@ fun FolderCard(
   listThumbnailSize: Dp = 72.dp,
   selectionNeighbors: MediaSelectionNeighbors = MediaSelectionNeighbors(),
 ) {
+    app.gyrolet.mpvrx.ui.stack.FolderCardStackItem(folderName = folder.name, videoCount = folder.videoCount, totalSizeBytes = folder.totalSize, previewVideoPath = null, onClick = onClick)
+    return
+
   val resolvedUiConfig = uiConfig ?: rememberFolderCardUiConfig(viewPreferences)
   val unlimitedNameLines = resolvedUiConfig.unlimitedNameLines
   val showTotalVideosChip = resolvedUiConfig.showTotalVideosChip

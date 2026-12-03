@@ -239,6 +239,9 @@ fun VideoCard(
   titleAction: (@Composable () -> Unit)? = null,
   selectionNeighbors: MediaSelectionNeighbors = MediaSelectionNeighbors(),
 ) {
+    app.gyrolet.mpvrx.ui.stack.TechVideoGridCard(title = video.displayName, filePath = video.path, sizeBytes = video.size, onClick = onClick)
+    return
+
   // Screens hoist this once and pass it down; collecting per card would register a dozen
   // preference observers for every visible item in a grid.
   val thumbnailCacheRevision by koinInject<ThumbnailRepository>().cacheRevision.collectAsState()
