@@ -10,6 +10,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,9 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -271,7 +270,6 @@ fun StackFolderCardView(
                 modifier = Modifier.fillMaxSize().padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Sleek Folder Graphic with File Count
                 Box(
                     modifier = Modifier
                         .size(84.dp, 72.dp)
@@ -377,7 +375,15 @@ fun StackVideoCardView(
                     if (thumb != null) {
                         Image(bitmap = thumb!!, contentDescription = title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     } else {
-                        Icon(Icons.Default.PlayArrow, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(30.dp))
+                        Canvas(modifier = Modifier.size(28.dp)) {
+                            val path = Path().apply {
+                                moveTo(size.width * 0.25f, size.height * 0.18f)
+                                lineTo(size.width * 0.85f, size.height * 0.50f)
+                                lineTo(size.width * 0.25f, size.height * 0.82f)
+                                close()
+                            }
+                            drawPath(path = path, color = Color.White.copy(alpha = 0.7f))
+                        }
                     }
                     specs?.let { sp ->
                         Surface(color = Color(0xCC000000), shape = RoundedCornerShape(5.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
